@@ -93,11 +93,6 @@
     background: radial-gradient(ellipse at 50% 115%, rgba(179, 58, 7, .35), transparent 60%);
   }
   #titleScreen p { margin: 0; }
-  #titleScreen .eyebrow {
-    font: 10px 'Press Start 2P', monospace;
-    letter-spacing: 3px;
-    color: var(--gold-dim);
-  }
   #titleScreen h1 {
     margin: 0;
     font: clamp(22px, 5.5vw, 58px) 'Press Start 2P', monospace;
@@ -148,13 +143,11 @@
     color: #a89066;
     text-shadow: 2px 2px 0 #000;
   }
-  #hud p.eyebrow,
   #hud p.hint {
     font: 9px 'Press Start 2P', monospace;
     letter-spacing: 2px;
     color: #6e5a38;
   }
-  #hud p.eyebrow { margin-bottom: 12px; color: var(--gold-dim); }
   #hud p.hint { margin-top: 14px; }
   #hud p.keys { margin-top: 8px; color: #54452c; }
 
@@ -220,8 +213,8 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    width: min(980px, 94vw);
-    height: min(82vh, 780px);
+    width: min(1160px, 94vw);
+    height: min(88vh, 900px);
     padding: 28px 34px 20px;
     color: var(--ink);
     background:
@@ -305,11 +298,11 @@
     cursor: zoom-in;
     image-rendering: auto;
   }
-  .item--feature { grid-template-columns: minmax(0, 360px) 1fr; }
+  .item--feature { grid-template-columns: minmax(0, 480px) 1fr; }
   .gallery {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 10px;
   }
   .gallery img {
@@ -338,10 +331,60 @@
     font-size: 18px;
     border: 2px solid var(--ink);
   }
+  /* Tabs inside a panel (Game Projects: Projects / Gameplay Videos). */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    padding: 10px 14px;
+    cursor: pointer;
+    font: 10px/1 'Press Start 2P', monospace;
+    color: var(--ink);
+    background: rgba(255, 240, 200, .18);
+    border: 3px solid var(--ink);
+  }
+  .tab:hover,
+  .tab:focus-visible { outline: none; background: rgba(255, 240, 200, .38); }
+  .tab[aria-selected="true"] { color: #e8c47a; background: var(--ink); }
+
+  .video-card {
+    margin-bottom: 16px;
+    padding: 14px;
+    border: 3px solid var(--ink);
+    background: rgba(255, 240, 200, .18);
+    box-shadow: inset 0 0 0 2px rgba(255, 240, 200, .25);
+  }
+  .video-card h3 { margin: 0 0 10px; font: 12px/1.5 'Press Start 2P', monospace; }
+  .video-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #1d1006;
+    border: 3px solid var(--ink);
+  }
+  .video-frame > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-poster {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    cursor: pointer;
+    background: #000 var(--poster) center / cover no-repeat;
+  }
+  .video-poster .slot { width: 64px; height: 64px; }
+  .video-poster .slot svg { height: 28px; }
+  .video-poster:hover .slot,
+  .video-poster:focus-visible .slot { border-color: var(--gold); }
+  .video-empty {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font: 10px 'Press Start 2P', monospace;
+    letter-spacing: 2px;
+    color: #8a6420;
+  }
+
   /* Audio panel: one card per game, a short tracklist with a custom player. */
   .album {
     display: grid;
-    grid-template-columns: 180px 1fr;
+    grid-template-columns: 240px 1fr;
     gap: 18px;
     margin-bottom: 16px;
     padding: 14px;
@@ -397,7 +440,7 @@
   /* Character-sheet header: framed portrait beside the bio. */
   .profile {
     display: grid;
-    grid-template-columns: 200px 1fr;
+    grid-template-columns: 240px 1fr;
     gap: 24px;
     align-items: start;
   }
@@ -599,7 +642,7 @@
   .collage {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    grid-auto-rows: 110px;
+    grid-auto-rows: 150px;
     grid-auto-flow: dense;            /* küçük kareler boş kalan deliklere yerleşsin */
     gap: 8px;
   }
@@ -713,7 +756,6 @@
 <div id="fireFlash"></div>
 
 <div id="hud">
-  <p class="eyebrow">Portfolio</p>
   <h1>BORA ÖNAL</h1>
   <p>Game Programmer &amp; Sound Designer</p>
   <p class="hint">&mdash; Select your path &mdash;</p>
@@ -734,6 +776,12 @@
     <div class="panel-body" id="panelBody">
 
       <section class="panel-section" id="panel-games">
+        <div class="tabs" role="tablist" aria-label="Game Projects">
+          <button class="tab" type="button" role="tab" id="tab-projects" aria-controls="tabpanel-projects" aria-selected="true">Projects</button>
+          <button class="tab" type="button" role="tab" id="tab-gameplay" aria-controls="tabpanel-gameplay" aria-selected="false">Gameplay Videos</button>
+        </div>
+
+        <div class="tab-panel" id="tabpanel-projects" role="tabpanel" aria-labelledby="tab-projects">
         <!-- The single on/off switch for Dev Mode (behind-the-scenes content across all panels). -->
         <aside class="dev-hint">
           <span class="slot" data-icon="code"></span>
@@ -805,6 +853,19 @@
             </div>
           </div>
         </article>
+        </div>
+
+        <!-- One .video-card per game. Set data-youtube to a YouTube video id, or data-src to a video file. -->
+        <div class="tab-panel" id="tabpanel-gameplay" role="tabpanel" aria-labelledby="tab-gameplay" hidden>
+          <article class="video-card">
+            <h3>RELUCTANT BLADE</h3>
+            <div class="video-frame" data-youtube="" data-title="Reluctant Blade gameplay"></div>
+          </article>
+          <article class="video-card">
+            <h3>YETTICOFFEE</h3>
+            <div class="video-frame" data-youtube="" data-title="YettiCoffee gameplay"></div>
+          </article>
+        </div>
       </section>
 
       <section class="panel-section" id="panel-audio">
@@ -862,7 +923,7 @@
           <div class="bio">
             <h3>BORA ÖNAL</h3>
             <p class="role">Game Programmer &amp; Sound Designer</p>
-            <p>I'm a final-year student in the Cartoon and Animation department at Yaşar University, working on the game development side of the field. In Unity I program the core mechanics and the systems underneath them, and I code the UI/UX that players touch. In FL Studio I make the sound effects and music that complete a game's atmosphere.</p>
+            <p>I'm a final-year student at Yasar University Cartoon and Animation, working on the game development side of the field. In Unity I program the core mechanics and the systems underneath them, and I code the UI/UX that players touch. In FL Studio I make the sound effects and music that complete a game's atmosphere.</p>
             <p>I regularly join game jams with my teammates, shipping playable games under tight deadlines. I strengthen my programming with independent software courses and certifications, and I follow current industry practice through Gamescom's student programs, technical sessions and developer meetups.</p>
           </div>
         </div>
@@ -873,7 +934,7 @@
           <div><span class="stat-name"><span class="slot" data-icon="code"></span>Engine</span><span>Unity / C#</span></div>
           <div><span class="stat-name"><span class="slot" data-icon="wave"></span>Craft</span><span>Sound Design</span></div>
           <div><span class="stat-name"><span class="slot" data-icon="keys"></span>DAW</span><span>FL Studio</span></div>
-          <div><span class="stat-name"><span class="slot" data-icon="book"></span>Guild</span><span>Yaşar University</span></div>
+          <div><span class="stat-name"><span class="slot" data-icon="book"></span>Guild</span><span>Yasar University</span></div>
           <div><span class="stat-name"><span class="slot" data-icon="bolt"></span>Quests</span><span>Game Jams</span></div>
         </div>
         <!-- Achievements: one .achievement per award. -->
@@ -901,21 +962,6 @@
         </p>
         <!-- CV: add back when ready -> <p class="cv"><a class="rpg-btn" href="assets/cv/Bora_Onal_CV.pdf" download>Download CV</a></p> -->
 
-        <div class="devlog dev-only" style="margin-top: 18px">
-          <h4>UNDER THE HOOD</h4>
-          <p>How this page is built:</p>
-          <ul>
-            <li>Three.js scene rendered at reduced resolution and upscaled with nearest-neighbour filtering for the pixel look.</li>
-            <li>Fire and embers: a custom GPU particle shader; point size is derived from world units so it holds at any resolution.</li>
-            <li>Character picking: raycasts against invisible hitboxes on a separate render layer (press ~ on the campfire screen for the engine debug overlay, then tick "Hitboxes").</li>
-            <li>Static batching: every piece of scenery that never moves is merged into one mesh per material, so the whole environment costs a handful of draw calls instead of hundreds. The grass is a single instanced mesh.</li>
-            <li>Atmosphere: a gradient sky dome, unfogged horizon silhouettes, scrolling ground-mist layers and vertex-painted ground.</li>
-            <li>Selection outline: OutlinePass post-processing.</li>
-            <li>Camera: a small state machine (title &rarr; intro &rarr; idle &rarr; zooming &rarr; panel &rarr; returning) driven by GSAP timelines.</li>
-            <li>Adaptive quality: render resolution and particle density drop automatically when the frame rate stays low.</li>
-          </ul>
-          <p><a href="https://github.com/Boraonal" target="_blank" rel="noopener">View source</a></p>
-        </div>
       </section>
 
     </div>
@@ -941,7 +987,6 @@
 <div id="blackout"></div>
 
 <div id="titleScreen" role="button" tabindex="0" aria-label="Start">
-  <p class="eyebrow">Portfolio</p>
   <h1>BORA ÖNAL</h1>
   <p class="subtitle">Game Programmer &amp; Sound Designer</p>
   <p class="press"><span class="key-label">PRESS ANY KEY</span><span class="tap-label">TAP TO BEGIN</span></p>
@@ -1921,9 +1966,9 @@ function createMerchant() {
 */
 const CHARACTERS = [
   {
-    id: 'audio', label: 'Audio & Soundtracks', panel: 'panel-audio',
-    angle: -60, create: createBard, tooltipHeight: 2.9,
-    modelUrl: null, // 'assets/models/bard.glb'
+    id: 'about', label: 'About Me & Contact', panel: 'panel-about',
+    angle: -60, create: createMerchant, tooltipHeight: 2.7,
+    modelUrl: null, // 'assets/models/merchant.glb'
     modelScale: 1, modelRotationY: 0,
   },
   {
@@ -1933,9 +1978,9 @@ const CHARACTERS = [
     modelScale: 1, modelRotationY: 0,
   },
   {
-    id: 'about', label: 'About Me & Contact', panel: 'panel-about',
-    angle: 60, create: createMerchant, tooltipHeight: 2.7,
-    modelUrl: null, // 'assets/models/merchant.glb'
+    id: 'audio', label: 'Audio & Soundtracks', panel: 'panel-audio',
+    angle: 60, create: createBard, tooltipHeight: 2.9,
+    modelUrl: null, // 'assets/models/bard.glb'
     modelScale: 1, modelRotationY: 0,
   },
 ];
@@ -2299,8 +2344,22 @@ for (const character of characters) {
 function showSection(character) {
   ui.title.textContent = character.label;
   ui.sections.forEach((section) => section.classList.toggle('active', section.id === character.panel));
+  const firstTab = document.querySelector(`#${character.panel} [role="tab"]`);
+  if (firstTab) selectTab(firstTab); // every visit starts on the first tab
   ui.body.scrollTop = 0;
 }
+
+function selectTab(tab) {
+  const tabs = tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]');
+  for (const other of tabs) {
+    const active = other === tab;
+    other.setAttribute('aria-selected', String(active));
+    document.getElementById(other.getAttribute('aria-controls')).hidden = !active;
+  }
+  stopVideos();
+  ui.body.scrollTop = 0;
+}
+document.querySelectorAll('[role="tab"]').forEach((tab) => tab.addEventListener('click', () => selectTab(tab)));
 
 // Diablo'daki gibi: önce siyah ekranda isim, bir tuşa basınca sahneye iniş.
 function startIntro() {
@@ -2352,6 +2411,7 @@ function returnToCampfire() {
   if (state !== 'panel') return;
   setState('returning');
   stopMusic();
+  stopVideos();
   ui.overlay.setAttribute('aria-hidden', 'true');
 
   const { duration } = CONFIG.zoom;
@@ -2560,6 +2620,39 @@ document.querySelectorAll('.track').forEach((track) => {
     music.audio.currentTime = ((event.clientX - bar.left) / bar.width) * music.audio.duration;
   });
 });
+
+/* ------------------------------------------------------------ gameplay video */
+
+// YouTube videos load as a lightweight poster first; the player only loads when clicked.
+function renderVideo(frame) {
+  const { youtube, src, title } = frame.dataset;
+  if (youtube) {
+    const poster = document.createElement('button');
+    poster.type = 'button';
+    poster.className = 'video-poster';
+    poster.setAttribute('aria-label', `Play ${title}`);
+    poster.style.setProperty('--poster', `url("https://i.ytimg.com/vi/${youtube}/hqdefault.jpg")`);
+    poster.innerHTML = `<span class="slot">${pixelIcon(PIXEL_ICONS.play)}</span>`;
+    poster.addEventListener('click', () => {
+      frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0" title="${title}"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    });
+    frame.replaceChildren(poster);
+  } else if (src) {
+    frame.innerHTML = `<video controls preload="metadata" playsinline src="${src}" aria-label="${title}"></video>`;
+  } else {
+    frame.innerHTML = '<p class="video-empty">Gameplay video coming soon</p>';
+  }
+}
+
+function stopVideos() {
+  document.querySelectorAll('.video-frame').forEach((frame) => {
+    if (frame.querySelector('iframe')) renderVideo(frame); // drop the player, back to the poster
+    frame.querySelector('video')?.pause();
+  });
+}
+
+document.querySelectorAll('.video-frame').forEach(renderVideo);
 
 /* ----------------------------------------------------------- developer mode */
 
