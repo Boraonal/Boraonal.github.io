@@ -2620,8 +2620,8 @@ document.querySelectorAll('[data-icon]').forEach((slot) => {
 /* -------------------------------------------------------------------- sound */
 
 // Every sound is synthesised live with the Web Audio API: nothing to download.
-// Levels are deliberately low; the ambience sits roughly 27 dB under the music tracks.
-const SOUND = { master: 0.55, ambience: 0.25, panelMuffle: 900 };
+// Levels are deliberately low; the ambience sits roughly 35 dB under the music tracks.
+const SOUND = { master: 0.55, ambience: 0.1, panelMuffle: 900 };
 
 const sound = {
   ctx: null,
