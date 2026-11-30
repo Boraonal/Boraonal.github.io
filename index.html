@@ -678,6 +678,26 @@
   .tile:hover { border-color: var(--gold); }
   .tile:hover img { transform: scale(1.04); }
 
+  #soundToggle {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    cursor: pointer;
+    color: #e8c47a;
+    background: rgba(20, 23, 28, .7);
+    border: 1px solid var(--dev-line);
+  }
+  #soundToggle:hover,
+  #soundToggle:focus-visible { outline: none; border-color: var(--gold); }
+  #soundToggle[aria-pressed="true"] { color: var(--dev-muted); }
+  #soundToggle svg { height: 16px; width: auto; shape-rendering: crispEdges; fill: currentColor; }
+
   #devPanel {
     position: fixed;
     left: 12px;
@@ -973,6 +993,7 @@
   </div>
 </div>
 
+<button id="soundToggle" type="button" title="Sound (M)"></button>
 <aside id="devPanel" aria-label="Engine debug overlay">
   <h2>DEBUG OVERLAY [~]</h2>
   <dl id="devStats"></dl>
@@ -2074,6 +2095,7 @@ let state = 'title';
 function setState(next) {
   state = next;                       // JS tarafındaki durum
   document.body.dataset.state = next; // CSS de bilsin (ör. panel açıkken dev panelini gizlemek için)
+  updateAmbience();                   // ortam sesi parşömen açıkken boğuklaşır
 }
 
 /* ------------------------------------------------------------------ quality */
@@ -2185,6 +2207,7 @@ function select(character, source = null) {
 
   tooltip.textContent = character.label;
   stepCharacter(character, true);               // yenisi ateşe doğru bir adım atsın
+  sfx.hover();
 }
 
 function cycleSelection(direction) {
@@ -2294,6 +2317,7 @@ function onKeyDown(event) {
   if (ui.lightbox.open) return;                                  // açık ekran görüntüsü Esc'i kendisi kapatır
   if (event.ctrlKey || event.metaKey || event.altKey) return;    // tarayıcı kısayollarına karışma
   if (state === 'title') { startIntro(); return; }               // "Press any key"
+  if (event.code === 'KeyM') { setSoundEnabled(!sound.enabled); return; }
   if (event.code === 'Backquote') { setDebugOverlay(!debugOverlay.on); return; } // 1'in solundaki tuş: gizli motor paneli
 
   if (state === 'panel') {
@@ -2359,12 +2383,17 @@ function selectTab(tab) {
   stopVideos();
   ui.body.scrollTop = 0;
 }
-document.querySelectorAll('[role="tab"]').forEach((tab) => tab.addEventListener('click', () => selectTab(tab)));
+document.querySelectorAll('[role="tab"]').forEach((tab) => tab.addEventListener('click', () => {
+  sfx.tick();
+  selectTab(tab);
+}));
 
 // Diablo'daki gibi: önce siyah ekranda isim, bir tuşa basınca sahneye iniş.
 function startIntro() {
   if (state !== 'title') return; // tuş ve dokunma aynı anda gelirse iki kez başlamasın
+  startSound();
   setState('intro');
+  sfx.zoomIn();
 
   const home = getHomeView();
   gsap.timeline()
@@ -2388,6 +2417,8 @@ function openCategory(character, source) {
   setState('zooming');
   lastOpened = { character, source };
   select(null);
+  sfx.confirm();
+  sfx.zoomIn();
   canvas.style.cursor = 'default';
   showSection(character);
 
@@ -2401,6 +2432,7 @@ function openCategory(character, source) {
     .add(() => {
       setState('panel');
       ui.overlay.setAttribute('aria-hidden', 'false');
+      sfx.parchment();
     })
     .to(ui.overlay, { autoAlpha: 1, duration: 0.8 })
     .to(ui.flash, { opacity: 0.45, duration: 0.8 }, '<')
@@ -2412,6 +2444,8 @@ function returnToCampfire() {
   setState('returning');
   stopMusic();
   stopVideos();
+  sfx.parchment();
+  sfx.zoomOut();
   ui.overlay.setAttribute('aria-hidden', 'true');
 
   const { duration } = CONFIG.zoom;
@@ -2439,6 +2473,7 @@ ui.body.addEventListener('click', (event) => {
   ui.lightboxImage.src = image.currentSrc || image.src;
   ui.lightboxImage.alt = image.alt;
   ui.lightbox.showModal(); // <dialog> Esc ile ve "Close" ile kendiliğinden kapanır
+  sfx.tick();
 });
 ui.lightbox.addEventListener('click', (event) => {
   if (event.target === ui.lightbox) ui.lightbox.close(); // resmin dışındaki karanlık alana tıklama
@@ -2532,6 +2567,26 @@ const PIXEL_ICONS = {
     '##.##',
     '##.##',
   ],
+  sound: [
+    '...#.......',
+    '..##....#..',
+    '####..#..#.',
+    '####...#.#.',
+    '####...#.#.',
+    '####..#..#.',
+    '..##....#..',
+    '...#.......',
+  ],
+  mute: [
+    '...#.......',
+    '..##.......',
+    '####..#..#.',
+    '####...##..',
+    '####...##..',
+    '####..#..#.',
+    '..##.......',
+    '...#.......',
+  ],
   bolt: [
     '...###.',
     '..###..',
@@ -2560,6 +2615,227 @@ function pixelIcon(rows) {
 
 document.querySelectorAll('[data-icon]').forEach((slot) => {
   slot.innerHTML = pixelIcon(PIXEL_ICONS[slot.dataset.icon]); // data-icon adındaki ikonu çiz
+});
+
+/* -------------------------------------------------------------------- sound */
+
+// Every sound is synthesised live with the Web Audio API: nothing to download.
+// Levels are deliberately low; the ambience sits roughly 15 dB under the music tracks.
+const SOUND = { master: 0.55, panelMuffle: 900 };
+
+const sound = {
+  ctx: null,
+  master: null,
+  sfx: null,
+  ambience: null,
+  muffle: null,
+  noise: null,
+  enabled: readSoundSetting(),
+  media: { music: false, video: false },
+};
+
+function readSoundSetting() {
+  try { return localStorage.getItem('sound') !== 'off'; } catch { return true; }
+}
+
+const gainNode = (value) => {
+  const node = sound.ctx.createGain();
+  node.gain.value = value;
+  return node;
+};
+
+const filterNode = (type, frequency, q = 0.7) => {
+  const node = sound.ctx.createBiquadFilter();
+  Object.assign(node, { type });
+  node.frequency.value = frequency;
+  node.Q.value = q;
+  return node;
+};
+
+function noiseSource() {
+  const source = sound.ctx.createBufferSource();
+  source.buffer = sound.noise;
+  source.loop = true;
+  source.start(0, Math.random() * 2); // random offset so layers don't share the same noise
+  return source;
+}
+
+// Browsers only allow audio after a user gesture, so this runs from the title screen.
+function startSound() {
+  if (sound.ctx) return;
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return;
+  sound.ctx = new Context();
+
+  const buffer = sound.ctx.createBuffer(1, sound.ctx.sampleRate * 2, sound.ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  sound.noise = buffer;
+
+  sound.master = gainNode(sound.enabled ? SOUND.master : 0);
+  sound.master.connect(sound.ctx.destination);
+  sound.sfx = gainNode(1);
+  sound.sfx.connect(sound.master);
+  sound.muffle = filterNode('lowpass', 20000, 0.5);   // closes when the parchment is open
+  sound.ambience = gainNode(1);
+  sound.ambience.connect(sound.muffle).connect(sound.master);
+
+  startFire();
+  startWind();
+  startCrickets();
+}
+
+const audible = () => sound.ctx?.state === 'running';
+
+function startFire() {
+  const roar = gainNode(0.4);
+  noiseSource().connect(filterNode('bandpass', 380)).connect(roar).connect(sound.ambience);
+
+  setInterval(() => {
+    if (!audible()) return;
+    const now = sound.ctx.currentTime;
+    roar.gain.setTargetAtTime(0.3 + Math.random() * 0.2, now, 0.08); // slow flicker
+    const crackles = Math.random() < 0.55 ? 1 : Math.random() < 0.3 ? 2 : 0;
+    for (let i = 0; i < crackles; i++) crackle(now + Math.random() * 0.2);
+  }, 200);
+}
+
+function crackle(when) {
+  const source = sound.ctx.createBufferSource();
+  source.buffer = sound.noise;
+  const envelope = gainNode(0);
+  envelope.gain.setValueAtTime(0, when);
+  envelope.gain.linearRampToValueAtTime(0.1 + Math.random() * 0.15, when + 0.002);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, when + 0.015 + Math.random() * 0.04);
+  source.connect(filterNode('highpass', 1800 + Math.random() * 2500)).connect(envelope).connect(sound.ambience);
+  source.start(when, Math.random() * 1.5, 0.08);
+}
+
+function startWind() {
+  const lowpass = filterNode('lowpass', 420, 0.4);
+  const sway = sound.ctx.createOscillator();
+  sway.frequency.value = 0.06;                      // one gust roughly every 16 seconds
+  sway.connect(gainNode(180)).connect(lowpass.frequency);
+  sway.start();
+  noiseSource().connect(lowpass).connect(gainNode(0.3)).connect(sound.ambience);
+}
+
+// Two crickets, panned apart, chirping on their own irregular timers.
+function startCrickets() {
+  for (const { pitch, pan } of [{ pitch: 4300, pan: -0.6 }, { pitch: 4700, pan: 0.5 }]) {
+    const output = sound.ctx.createStereoPanner ? sound.ctx.createStereoPanner() : gainNode(1);
+    if (output.pan) output.pan.value = pan;
+    output.connect(sound.ambience);
+
+    const chirp = () => {
+      if (audible()) {
+        const start = sound.ctx.currentTime + 0.05;
+        const tone = sound.ctx.createOscillator();
+        tone.frequency.value = pitch;
+        const envelope = gainNode(0);
+        for (let i = 0; i < 3; i++) {
+          const pulse = start + i * 0.045;
+          envelope.gain.setValueAtTime(0, pulse);
+          envelope.gain.linearRampToValueAtTime(0.055, pulse + 0.006);
+          envelope.gain.linearRampToValueAtTime(0, pulse + 0.022);
+        }
+        tone.connect(envelope).connect(output);
+        tone.start(start);
+        tone.stop(start + 0.2);
+      }
+      setTimeout(chirp, 700 + Math.random() * 1400);
+    };
+    setTimeout(chirp, Math.random() * 1000);
+  }
+}
+
+function blip({ from, to, duration, volume }) {
+  if (!audible()) return;
+  const now = sound.ctx.currentTime;
+  const tone = sound.ctx.createOscillator();
+  tone.type = 'triangle';
+  tone.frequency.setValueAtTime(from, now);
+  tone.frequency.exponentialRampToValueAtTime(to, now + duration);
+  const envelope = gainNode(0);
+  envelope.gain.setValueAtTime(0, now);
+  envelope.gain.linearRampToValueAtTime(volume, now + 0.005);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  tone.connect(envelope).connect(sound.sfx);
+  tone.start(now);
+  tone.stop(now + duration + 0.02);
+}
+
+function whoosh({ from, to, duration, volume }) {
+  if (!audible()) return;
+  const now = sound.ctx.currentTime;
+  const band = filterNode('bandpass', from, 1.2);
+  band.frequency.setValueAtTime(from, now);
+  band.frequency.exponentialRampToValueAtTime(to, now + duration);
+  const envelope = gainNode(0);
+  envelope.gain.setValueAtTime(0, now);
+  envelope.gain.linearRampToValueAtTime(volume, now + duration * 0.4);
+  envelope.gain.linearRampToValueAtTime(0, now + duration);
+  const source = noiseSource();
+  source.connect(band).connect(envelope).connect(sound.sfx);
+  source.stop(now + duration + 0.05);
+}
+
+const sfx = {
+  hover: () => blip({ from: 880, to: 660, duration: 0.05, volume: 0.14 }),
+  tick: () => blip({ from: 1200, to: 900, duration: 0.03, volume: 0.1 }),
+  confirm: () => {
+    blip({ from: 520, to: 500, duration: 0.08, volume: 0.16 });
+    setTimeout(() => blip({ from: 780, to: 760, duration: 0.12, volume: 0.14 }), 70);
+  },
+  zoomIn: () => whoosh({ from: 300, to: 1600, duration: 1.8, volume: 0.6 }),
+  zoomOut: () => whoosh({ from: 1400, to: 250, duration: 1.8, volume: 0.5 }),
+  parchment: () => whoosh({ from: 2500, to: 1200, duration: 0.35, volume: 0.5 }),
+};
+
+// Ambience is muffled behind the parchment and ducked under music or a video.
+function updateAmbience() {
+  if (!sound.ctx) return;
+  const now = sound.ctx.currentTime;
+  const inPanel = state === 'zooming' || state === 'panel';
+  const mediaPlaying = sound.media.music || sound.media.video;
+  sound.muffle.frequency.setTargetAtTime(inPanel ? SOUND.panelMuffle : 20000, now, 0.4);
+  sound.ambience.gain.setTargetAtTime((inPanel ? 0.6 : 1) * (mediaPlaying ? 0.15 : 1), now, 0.4);
+}
+
+function setMediaPlaying(kind, playing) {
+  sound.media[kind] = playing;
+  updateAmbience();
+}
+
+const soundToggle = document.getElementById('soundToggle');
+
+function renderSoundToggle() {
+  soundToggle.innerHTML = pixelIcon(PIXEL_ICONS[sound.enabled ? 'sound' : 'mute']);
+  soundToggle.setAttribute('aria-pressed', String(!sound.enabled));
+  soundToggle.setAttribute('aria-label', sound.enabled ? 'Mute sound' : 'Unmute sound');
+}
+
+function setSoundEnabled(enabled) {
+  sound.enabled = enabled;
+  try { localStorage.setItem('sound', enabled ? 'on' : 'off'); } catch { /* private mode */ }
+  if (sound.ctx) sound.master.gain.setTargetAtTime(enabled ? SOUND.master : 0, sound.ctx.currentTime, 0.1);
+  renderSoundToggle();
+}
+
+soundToggle.addEventListener('click', () => {
+  startSound();
+  setSoundEnabled(!sound.enabled);
+});
+renderSoundToggle();
+
+// iOS only unlocks audio on a tap, so resume on any later gesture too; pause while the tab is hidden.
+['pointerup', 'keydown'].forEach((type) => addEventListener(type, () => {
+  if (sound.ctx && !document.hidden) sound.ctx.resume();
+}));
+document.addEventListener('visibilitychange', () => {
+  if (!sound.ctx) return;
+  if (document.hidden) sound.ctx.suspend();
+  else sound.ctx.resume();
 });
 
 /* -------------------------------------------------------------- music player */
@@ -2601,8 +2877,14 @@ function stopMusic() {
   music.audio.pause();
 }
 
-music.audio.addEventListener('play', () => renderTrack(music.track, true));
-music.audio.addEventListener('pause', () => renderTrack(music.track, false));
+music.audio.addEventListener('play', () => {
+  renderTrack(music.track, true);
+  setMediaPlaying('music', true);
+});
+music.audio.addEventListener('pause', () => {
+  renderTrack(music.track, false);
+  setMediaPlaying('music', false);
+});
 music.audio.addEventListener('ended', () => resetTrack(music.track));
 music.audio.addEventListener('timeupdate', () => {
   const { currentTime, duration } = music.audio;
@@ -2634,6 +2916,7 @@ function renderVideo(frame) {
     poster.style.setProperty('--poster', `url("https://i.ytimg.com/vi/${youtube}/hqdefault.jpg")`);
     poster.innerHTML = `<span class="slot">${pixelIcon(PIXEL_ICONS.play)}</span>`;
     poster.addEventListener('click', () => {
+      setMediaPlaying('video', true);
       frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${youtube}?autoplay=1&rel=0" title="${title}"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
     });
@@ -2650,6 +2933,7 @@ function stopVideos() {
     if (frame.querySelector('iframe')) renderVideo(frame); // drop the player, back to the poster
     frame.querySelector('video')?.pause();
   });
+  setMediaPlaying('video', false);
 }
 
 document.querySelectorAll('.video-frame').forEach(renderVideo);
@@ -2725,7 +3009,10 @@ function setDevMode(on) {
     button.textContent = on ? 'Dev Mode: On' : 'Dev Mode: Off';
   }
 }
-ui.devSwitches.forEach((button) => button.addEventListener('click', () => setDevMode(!devMode.on)));
+ui.devSwitches.forEach((button) => button.addEventListener('click', () => {
+  sfx.tick();
+  setDevMode(!devMode.on);
+}));
 
 function setDebugOverlay(on) {
   debugOverlay.on = on;
