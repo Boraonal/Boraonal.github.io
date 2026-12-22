@@ -561,46 +561,7 @@
   .rpg-btn:hover,
   .rpg-btn:focus-visible { outline: none; color: #fff3c8; background: #4a2a10; }
 
-  /* ---------------------------------------------------------- developer mode */
-
-  body:not(.dev-mode) .dev-only { display: none; }
-
-  /* Hint strip at the top of Game Projects, styled like the editor tooling it points to. */
-  .dev-hint {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-    padding: 8px 12px;
-    font-size: 20px;
-    color: var(--dev-text);
-    background: var(--dev-bg);
-    border: 2px solid var(--dev-line);
-  }
-  .dev-hint p { flex: 1; margin: 0; }
-  .dev-hint strong { color: #e8c47a; font-weight: normal; }
-  .dev-hint-button {
-    flex: none;
-    padding: 8px 10px;
-    cursor: pointer;
-    font: 9px 'Press Start 2P', monospace;
-    letter-spacing: 1px;
-    color: #e8c47a;
-    background: transparent;
-    border: 1px solid var(--gold);
-  }
-  .dev-hint-button:hover,
-  .dev-hint-button:focus-visible { outline: none; border-color: #fff3c8; color: #fff3c8; }
-  .dev-hint-button[aria-pressed="true"] { color: var(--bg); background: var(--gold); } /* açıkken dolu: anahtar gibi */
-
-  .dev-badge {
-    padding: 6px 8px;
-    font: 9px 'Press Start 2P', monospace;
-    letter-spacing: 1px;
-    color: var(--dev-text);
-    background: var(--dev-bg);
-    border: 2px solid var(--dev-line);
-  }
+  /* ------------------------------------------------------ behind the scenes */
 
   /* An "editor window" embedded in the parchment: behind-the-scenes material. */
   .devlog {
@@ -736,14 +697,47 @@
   #lightbox {
     max-width: 94vw;
     padding: 0;
-    text-align: right;
     background: #0b0806;
     border: 3px solid var(--gold-dim);
     box-shadow: 0 0 0 2px #000;
   }
   #lightbox::backdrop { background: rgba(0, 0, 0, .85); }
-  #lightbox img { display: block; max-width: 92vw; max-height: 80vh; }
-  #lightbox form { margin: 10px; }
+  .lightbox-figure { position: relative; margin: 0; touch-action: pan-y; }
+  #lightbox img { display: block; max-width: 92vw; max-height: 78vh; margin: 0 auto; }
+  .lightbox-nav {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    cursor: pointer;
+    transform: translateY(-50%);
+    color: #e8c47a;
+    background: rgba(10, 6, 3, .75);
+    border: 2px solid var(--gold-dim);
+  }
+  .lightbox-nav:hover,
+  .lightbox-nav:focus-visible { outline: none; color: #fff3c8; border-color: var(--gold); }
+  .lightbox-nav svg { height: 16px; width: auto; shape-rendering: crispEdges; fill: currentColor; }
+  .lightbox-prev { left: 10px; }
+  .lightbox-prev svg { transform: scaleX(-1); }
+  .lightbox-next { right: 10px; }
+  #lightbox.is-single .lightbox-nav,
+  #lightbox.is-single #lightboxCount { display: none; }
+  .lightbox-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 12px;
+    font-size: 18px;
+    color: #c8b088;
+  }
+  #lightboxCaption { flex: 1; }
+  #lightboxCount, .lightbox-keys { font: 8px 'Press Start 2P', monospace; letter-spacing: 1px; color: var(--gold-dim); }
+  #lightbox.is-single .lightbox-keys { visibility: hidden; }
+  @media (hover: none) { .lightbox-keys { display: none; } }
 
   /* --------------------------------------------------------------- responsive */
 
@@ -751,8 +745,6 @@
     .item, .item--feature { grid-template-columns: 1fr; }
     .album { grid-template-columns: 96px 1fr; gap: 12px; }
     .collage { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 90px; }
-    .dev-hint { flex-wrap: wrap; }
-    .dev-hint .slot { display: none; }
     .stats { grid-template-columns: 1fr; }
     .profile { grid-template-columns: 1fr; }
     .portrait { width: min(200px, 60%); margin: 0 auto; }
@@ -790,7 +782,6 @@
   <div class="parchment">
     <header class="panel-header">
       <h2 id="panelTitle"></h2>
-      <span class="dev-badge dev-only">DEV VIEW</span>
     </header>
 
     <div class="panel-body" id="panelBody">
@@ -802,14 +793,8 @@
         </div>
 
         <div class="tab-panel" id="tabpanel-projects" role="tabpanel" aria-labelledby="tab-projects">
-        <!-- The single on/off switch for Dev Mode (behind-the-scenes content across all panels). -->
-        <aside class="dev-hint">
-          <span class="slot" data-icon="code"></span>
-          <p><strong>Behind the scenes:</strong> switch Dev Mode on to see editor screenshots of how each game was built.</p>
-          <button class="dev-hint-button" type="button" aria-pressed="false" data-dev-toggle>Dev Mode: Off</button>
-        </aside>
-        <!-- One .item per project: cover image, text, then a .gallery of screenshots (click to enlarge).
-             Editor / behind-the-scenes screenshots go into .devlog (visible in Dev Mode). -->
+        <!-- One .item per project: cover image, text, a .gallery of screenshots (click to enlarge),
+             then a .devlog with behind-the-scenes editor screenshots. -->
         <article class="item item--feature">
           <img class="thumb" src="https://github.com/user-attachments/assets/a4861340-c6e0-482f-9f3d-86a7b57ea9af" alt="Reluctant Blade cover" loading="lazy">
           <div>
@@ -824,7 +809,7 @@
               <img src="https://github.com/user-attachments/assets/e0020182-c3be-4b1c-89ea-36103ab00b06" alt="Reluctant Blade screenshot 3" loading="lazy">
               <img src="https://github.com/user-attachments/assets/806bdf44-17b5-49ea-b1bf-b61313baa46d" alt="Reluctant Blade screenshot 4" loading="lazy">
           </div>
-          <div class="devlog dev-only">
+          <div class="devlog">
             <h4>BEHIND THE SCENES</h4>
             <p>From the Unity editor: the village terrain and its optimisation (static batching, occlusion culling), the first-person sword setup, the attack animator, shader fixes and the game UI.</p>
             <div class="collage">
@@ -857,7 +842,7 @@
               <img src="https://github.com/user-attachments/assets/aa905c56-4799-45c8-bf19-77d94cdae2b8" alt="YettiCoffee screenshot 2" loading="lazy">
               <img src="https://github.com/user-attachments/assets/392d8487-28b6-4053-b6a9-b713cf93837e" alt="YettiCoffee screenshot 3" loading="lazy">
           </div>
-          <div class="devlog dev-only">
+          <div class="devlog">
             <h4>BEHIND THE SCENES</h4>
             <p>Snapshots from the Unity editor during the jam: customer models, cup physics, the counter, the player controller, spatial audio and the main menu.</p>
             <!-- Collage: tile--hero = 2×2, tile--wide = 2×1, tile--tall = 1×2, plain tile = 1×1. -->
@@ -1001,8 +986,17 @@
 </aside>
 
 <dialog id="lightbox" aria-label="Screenshot">
-  <img id="lightboxImage" alt="">
-  <form method="dialog"><button class="rpg-btn" type="submit">Close</button></form>
+  <figure class="lightbox-figure">
+    <img id="lightboxImage" alt="">
+    <button class="lightbox-nav lightbox-prev" type="button" data-step="-1" aria-label="Previous image"></button>
+    <button class="lightbox-nav lightbox-next" type="button" data-step="1" aria-label="Next image"></button>
+  </figure>
+  <div class="lightbox-bar">
+    <span id="lightboxCaption"></span>
+    <span id="lightboxCount"></span>
+    <span class="lightbox-keys">&larr; &rarr; browse &middot; Esc close</span>
+    <form method="dialog"><button class="rpg-btn" type="submit">Close</button></form>
+  </div>
 </dialog>
 
 <div id="blackout"></div>
@@ -1018,7 +1012,7 @@
   Where your assets go:
     3D models          CHARACTERS[i].modelUrl
     Screenshots        --img on each .thumb in the panel markup
-    Editor screenshots <img> inside each .devlog .shots (visible in Dev Mode)
+    Editor screenshots .tile images inside each .devlog collage
     Audio              <audio src> inside #panel-audio
     Links              <a href> tags inside the panel markup
     Profile photo      embedded in the page as a data URI (no separate file needed)
@@ -2348,11 +2342,12 @@ const ui = {
   title: $('panelTitle'),
   body: $('panelBody'),
   backButton: $('backBtn'),
-  devSwitches: [...document.querySelectorAll('[data-dev-toggle]')],
   devStats: $('devStats'),
   devOptions: $('devOptions'),
   lightbox: $('lightbox'),
   lightboxImage: $('lightboxImage'),
+  lightboxCaption: $('lightboxCaption'),
+  lightboxCount: $('lightboxCount'),
   sections: [...document.querySelectorAll('.panel-section')],
 };
 
@@ -2465,18 +2460,58 @@ function returnToCampfire() {
 }
 ui.backButton.addEventListener('click', returnToCampfire);
 
-// Kapak, galeri ve dev görünümündeki ekran görüntüleri tıklanınca büyük açılır.
+// Every screenshot opens large. The arrows step through the other images of the same card;
+// Esc closes (the <dialog> does that by itself).
 const ENLARGEABLE = 'img.thumb, .gallery img, .shots img, .tile img';
+const lightbox = { images: [], index: 0, swipeX: null };
+
+function showLightboxImage(index) {
+  const count = lightbox.images.length;
+  lightbox.index = (index + count) % count;  // wrap around at both ends
+  const image = lightbox.images[lightbox.index];
+  ui.lightboxImage.src = image.currentSrc || image.src;
+  ui.lightboxImage.alt = image.alt;
+  ui.lightboxCaption.textContent = image.closest('figure')?.querySelector('figcaption')?.textContent ?? image.alt;
+  ui.lightboxCount.textContent = `${lightbox.index + 1} / ${count}`;
+  ui.lightbox.classList.toggle('is-single', count < 2);
+}
+
+function stepLightbox(step) {
+  if (lightbox.images.length < 2) return;
+  showLightboxImage(lightbox.index + step);
+  sfx.tick();
+}
+
 ui.body.addEventListener('click', (event) => {
   const image = event.target.closest(ENLARGEABLE);
   if (!image) return;
-  ui.lightboxImage.src = image.currentSrc || image.src;
-  ui.lightboxImage.alt = image.alt;
-  ui.lightbox.showModal(); // <dialog> Esc ile ve "Close" ile kendiliğinden kapanır
+  const group = image.closest('article') ?? ui.body;
+  lightbox.images = [...group.querySelectorAll(ENLARGEABLE)];
+  for (const button of ui.lightbox.querySelectorAll('.lightbox-nav:empty')) {
+    button.innerHTML = pixelIcon(PIXEL_ICONS.play); // drawn on first open: the icon set is defined further down
+  }
+  showLightboxImage(lightbox.images.indexOf(image));
+  ui.lightbox.showModal();
   sfx.tick();
 });
 ui.lightbox.addEventListener('click', (event) => {
-  if (event.target === ui.lightbox) ui.lightbox.close(); // resmin dışındaki karanlık alana tıklama
+  if (event.target === ui.lightbox) ui.lightbox.close(); // a click on the dark backdrop
+});
+ui.lightbox.addEventListener('keydown', (event) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  stepLightbox(step);
+});
+ui.lightbox.querySelectorAll('.lightbox-nav').forEach((button) => {
+  button.addEventListener('click', () => stepLightbox(Number(button.dataset.step)));
+});
+ui.lightboxImage.addEventListener('pointerdown', (event) => { lightbox.swipeX = event.clientX; });
+ui.lightboxImage.addEventListener('pointerup', (event) => {
+  if (lightbox.swipeX === null) return;
+  const dx = event.clientX - lightbox.swipeX;
+  lightbox.swipeX = null;
+  if (Math.abs(dx) > 50) stepLightbox(dx < 0 ? 1 : -1); // swipe left = next
 });
 
 /* -------------------------------------------------------------- pixel icons */
@@ -2765,19 +2800,19 @@ function blip({ from, to, duration, volume }) {
   tone.stop(now + duration + 0.02);
 }
 
-function whoosh({ from, to, duration, volume }) {
+function whoosh({ from, to, duration, volume, q = 1.2 }) {
   if (!audible()) return;
   const now = sound.ctx.currentTime;
-  const band = filterNode('bandpass', from, 1.2);
+  const band = filterNode('bandpass', from, q);
   band.frequency.setValueAtTime(from, now);
   band.frequency.exponentialRampToValueAtTime(to, now + duration);
   const envelope = gainNode(0);
   envelope.gain.setValueAtTime(0, now);
-  envelope.gain.linearRampToValueAtTime(volume, now + duration * 0.4);
-  envelope.gain.linearRampToValueAtTime(0, now + duration);
+  envelope.gain.setTargetAtTime(volume, now, duration * 0.25);       // soft swell instead of a sharp ramp
+  envelope.gain.setTargetAtTime(0, now + duration * 0.5, duration * 0.18);
   const source = noiseSource();
   source.connect(band).connect(envelope).connect(sound.sfx);
-  source.stop(now + duration + 0.05);
+  source.stop(now + duration * 1.4); // let the tail fade fully before stopping
 }
 
 const sfx = {
@@ -2787,10 +2822,10 @@ const sfx = {
     blip({ from: 520, to: 500, duration: 0.08, volume: 0.16 });
     setTimeout(() => blip({ from: 780, to: 760, duration: 0.12, volume: 0.14 }), 70);
   },
-  // Camera whooshes sit at the ambience level, under the UI clicks.
-  zoomIn: () => whoosh({ from: 300, to: 1600, duration: 1.8, volume: 0.6 * SOUND.ambience }),
-  zoomOut: () => whoosh({ from: 1400, to: 250, duration: 1.8, volume: 0.5 * SOUND.ambience }),
-  parchment: () => whoosh({ from: 2500, to: 1200, duration: 0.35, volume: 0.5 }),
+  // Entry/exit sounds: low, airy and well under the UI clicks.
+  zoomIn: () => whoosh({ from: 200, to: 700, duration: 2.2, volume: 0.3 * SOUND.ambience, q: 0.5 }),
+  zoomOut: () => whoosh({ from: 650, to: 180, duration: 2.2, volume: 0.25 * SOUND.ambience, q: 0.5 }),
+  parchment: () => whoosh({ from: 1400, to: 800, duration: 0.45, volume: 0.22, q: 0.6 }),
 };
 
 // Ambience is muffled behind the parchment and ducked under music or a video.
@@ -2977,9 +3012,7 @@ const DEV_STATS = [
   ['Selected', () => selection.character?.label ?? '—'],
 ];
 
-// Dev Mode = behind-the-scenes content. Debug overlay = the engine stats panel (~ shortcut only).
-// İkisi ayrı: ziyaretçi Dev Mode'u açınca sahneye hiçbir hata ayıklama paneli çıkmaz.
-const devMode = { on: false };
+// Engine stats panel, opened only with the ~ shortcut.
 const debugOverlay = { on: false, nextStatsAt: 0, inputs: new Map(), values: [] };
 
 function buildDevPanel() {
@@ -3001,19 +3034,6 @@ function buildDevPanel() {
     debugOverlay.inputs.set(option, input);
   }
 }
-
-function setDevMode(on) {
-  devMode.on = on;
-  document.body.classList.toggle('dev-mode', on);           // .dev-only içerikler CSS ile açılır
-  for (const button of ui.devSwitches) {                    // anahtar aynı yerden hem açar hem kapatır
-    button.setAttribute('aria-pressed', String(on));
-    button.textContent = on ? 'Dev Mode: On' : 'Dev Mode: Off';
-  }
-}
-ui.devSwitches.forEach((button) => button.addEventListener('click', () => {
-  sfx.tick();
-  setDevMode(!devMode.on);
-}));
 
 function setDebugOverlay(on) {
   debugOverlay.on = on;
