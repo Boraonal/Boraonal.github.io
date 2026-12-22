@@ -736,8 +736,12 @@
   }
   #lightboxCaption { flex: 1; }
   #lightboxCount, .lightbox-keys { font: 8px 'Press Start 2P', monospace; letter-spacing: 1px; color: var(--gold-dim); }
-  #lightbox.is-single .lightbox-keys { visibility: hidden; }
-  @media (hover: none) { .lightbox-keys { display: none; } }
+  #lightbox.is-single .keys-browse { display: none; }
+  .lightbox-keys--touch { display: none; }
+  @media (hover: none) {
+    .lightbox-keys--desk { display: none; }
+    .lightbox-keys--touch { display: inline; }
+  }
 
   /* --------------------------------------------------------------- responsive */
 
@@ -994,8 +998,8 @@
   <div class="lightbox-bar">
     <span id="lightboxCaption"></span>
     <span id="lightboxCount"></span>
-    <span class="lightbox-keys">&larr; &rarr; browse &middot; Esc close</span>
-    <form method="dialog"><button class="rpg-btn" type="submit">Close</button></form>
+    <span class="lightbox-keys lightbox-keys--desk"><span class="keys-browse">&larr; &rarr; browse &middot; </span>Esc close</span>
+    <span class="lightbox-keys lightbox-keys--touch"><span class="keys-browse">Swipe &middot; </span>Tap outside to close</span>
   </div>
 </dialog>
 
